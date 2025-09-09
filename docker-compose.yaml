@@ -1,0 +1,35 @@
+services:
+  tileserver:
+    profiles: ["start"]
+    container_name: tileserver
+    image: vhidvz/openstreetmap-tile-server:2.3.1
+    command: run
+    ports:
+      - 5432:5432
+    environment:
+      - UPDATES=enabled
+      - MAX_INTERVAL_SECONDS=900
+      - REPLICATION_URL=http://download.geofabrik.de/asia/iran-updates/
+    volumes:
+      - ./.data/osm-data:/data/database/
+    shm_size: 1gb
+
+  tileserver-import:
+    profiles: ["setup"]
+    image: vhidvz/openstreetmap-tile-server:2.3.1
+    command: import
+    environment:
+      - DOWNLOAD_POLY=http://download.geofabrik.de/asia/iran.poly
+      - DOWNLOAD_PBF=http://download.geofabrik.de/asia/iran-latest.osm.pbf
+    volumes:
+      - ./.data/osm-data:/data/database/
+    shm_size: 1gb
+
+  tileserver-martin:
+    profiles: ["run"]
+    image: ghcr.io/maplibre/martin:v0.18.1
+    environment:
+      - DATABASE_URL=postgres://renderer:renderer@tileserver:5432/gis
+    ports:
+      - "3000:3000"
+    command: ["--webui", "enable-for-all"]
